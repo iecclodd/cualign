@@ -69,7 +69,7 @@ public:
         std::vector<double> f(sp_.size()), d(p_.unary), yc(n), zc(n);
         for (size_t i = 0; i < n; ++i)
             for (uint32_t a = p_.factorOffsets[i]; a < p_.factorOffsets[i+1]; ++a) {
-                const double cap = beta_ * p_.arcMultiplicity[a];
+                const double cap = beta_ * (p_.factorWeight.empty() ? p_.arcMultiplicity[a] : p_.factorWeight[a]);
                 f[a] = std::max(0.0, std::min(cap, cap + sp_[p_.reverse[a]]));
                 d[i] += f[a];
             }

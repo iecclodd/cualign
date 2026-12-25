@@ -16,6 +16,8 @@ struct CuAlignProblem {
     // One directed CSR entry per orientation of a symmetric pair factor.
     std::vector<uint32_t> factorOffsets, reverse;
     std::vector<uint8_t> arcMultiplicity;
+    // Optional per-factor weights (CPU only). Empty means use arcMultiplicity.
+    std::vector<double> factorWeight;
 };
 
 class CuAlignStep {

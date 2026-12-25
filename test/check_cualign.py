@@ -52,12 +52,39 @@ def check(binaries, root, name, source, target, arcs_a, arcs_b, rows,
         assert all(mapping == maps[0] for mapping in maps), maps
 
 
+
+def check_extended(binary, root):
+    """A 4-cycle is symmetric, so only similarity or edge weights identify the map."""
+    names, truth = "abcd", dict(zip("abcd", "yzwx"))
+    ring = {("a", "b"): 0.1, ("b", "c"): 0.4, ("c", "d"): 0.7, ("d", "a"): 1.0}
+    arcs = {**ring, **{(v, u): w for (u, v), w in ring.items()}}
+
+    def write(path, nodes, weights):
+        rows = ["LEDA.GRAPH", "string", "short", "-2", str(len(nodes)), *(f"|{{{n}}}|" for n in nodes), str(len(weights))]
+        rows += [f"{nodes.index(u) + 1} {nodes.index(v) + 1} 0 |{{{w}}}|" for (u, v), w in weights.items()]
+        path.write_text("\n".join(rows) + "\n", encoding="ascii")
+
+    a, b, candidates, similarity = (root / f"extended.{x}" for x in ("a.gw", "b.gw", "candidates", "similarity"))
+    write(a, names, arcs)
+    write(b, "wxyz", {(truth[u], truth[v]): w for (u, v), w in arcs.items()})
+    candidates.write_text("".join(f"{n} w x y z\n" for n in names), encoding="ascii")
+    similarity.write_text("".join(f"{u} {v} 1\n" for u, v in truth.items()), encoding="ascii")
+    for i, extra in enumerate((["--similarity", similarity, "--alpha", "4"],
+                               ["--edge-sigma", "0.1", "--refine", "20"])):
+        output = root / f"extended.{i}.align"
+        result = subprocess.run([binary, "--g1", a, "--g2", b, "--candidates", candidates, "--output", output, *extra],
+                                text=True, capture_output=True, timeout=30)
+        assert result.returncode == 0, result
+        assert dict(line.split() for line in output.read_text().splitlines()) == truth, (extra, output.read_text())
+
+
 def main():
     binaries = [(Path(sys.argv[1]).resolve(), "cpu")]
     if len(sys.argv) > 2:
         binaries.append((Path(sys.argv[2]).resolve(), "verify"))
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
+        check_extended(binaries[0][0], root)
         check(binaries, root, "known", "abc", "wxyz",
               {("a", "b"), ("b", "a"), ("b", "c"), ("c", "c")},
               {("x", "y"), ("y", "x"), ("y", "z"), ("z", "z")},

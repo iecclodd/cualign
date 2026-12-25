@@ -30,6 +30,16 @@ Inputs are plain LEDA GW files with a single-token label per node. Each listed a
 
 For the CPU build, use `./cualign --backend cpu` with the same input and output options. Use `--backend verify` on the CUDA build to compare CPU and GPU beliefs and mappings. The default limit is 10 million overlap factors. Increase `--max-factors` only after sizing memory for the supplied candidate sets. The CUDA factor arrays use about 58 bytes per factor, plus the graph and matching allocations.
 
+## Extended objective
+
+These options are CPU only. Without them, results are unchanged.
+
+- `--similarity FILE` adds the paper's similarity term. Each line holds a source label, a target label and a weight. `--alpha` (default 1) scales the weights. Pairs outside the candidate set are ignored.
+- `--edge-sigma S` scores overlaps by edge weight. Both GW files need numeric edge labels, such as `|{0.83}|`. An overlap of weights `a` and `b` scores `exp(-(a-b)^2 / (2 S^2))` instead of 1.
+- `--refine N` runs up to `N` passes that move or swap pairs while the objective improves.
+
+With any of these set, the program keeps the mapping with the best objective, which may not conserve the most arcs.
+
 ## Paper
 
 Lizhi Xiang, Arif Khan, S. M. Ferdous, SR Aravind, and Mahantesh Halappanavar. 2023. *cuAlign: Scalable Network Alignment on GPU Accelerators*. SC-W 2023, pp. 747–755. [DOI](https://doi.org/10.1145/3624062.3625129) · [Author-hosted PDF](https://smferdous1.github.io/files/pdf/papers/Xiang%20et%20al_2023_cuAlign.pdf) · [BibTeX](CITATION.bib)
